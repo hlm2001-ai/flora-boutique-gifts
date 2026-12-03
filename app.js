@@ -1,6 +1,6 @@
 // Flora Boutique — Gift studio (same flow as the Lazord studio, rebuilt in 3D)
 // ✦ Brand contact links shown under the gift letter. Leave '' to hide a button.
-const BRAND = { instagram: '', whatsapp: '' }; // e.g. instagram: 'flora.boutique', whatsapp: '968XXXXXXXX'
+const BRAND = { instagram: 'floora.boutiqu', whatsapp: '96897603587' }; // e.g. instagram: 'flora.boutique', whatsapp: '968XXXXXXXX'
 const $ = id => document.getElementById(id);
 const body = document.body;
 
