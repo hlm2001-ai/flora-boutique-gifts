@@ -1,0 +1,3 @@
+{ "name": "flora-reel-ad", "private": true,
+  "scripts": { "studio": "remotion studio src/index.tsx", "render": "remotion render src/index.tsx FloraReel out.mp4 --gl=swangle --crf=10 --color-space=bt709" },
+  "dependencies": { "@remotion/cli": "^4.0.551", "react": "^19.0.0", "react-dom": "^19.0.0", "remotion": "^4.0.551", "three": "^0.188.0" } }
