@@ -32,7 +32,7 @@ export class Engine {
       mix: M(G.MIX_F, { uA: null, uB: null, uEmb: null, uP: 0, uMode: 0, uAsp: HT / W }), final: M(G.FINAL_F, { uTx: null, uBl: null, uBw: null, uSt: null, uF: 0, uVig: .9, uExp: 1.15, uIv: 0, uBloom: 1 }),
     };
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.m.mix); this.quad.frustumCulled = false; this.qs.add(this.quad);
-    this.scenes = [new Names(this), new Open(this), new Watch(this), new Neck(this), new Finale(this)];
+    this.scenes = [new Names(this), new Show(this), new Orbit(this), new Bridal(this), new Finale(this)];
   }
   async load(p: string) {
     this.use.set(p, ++this.tick); if (this.tex.has(p)) return;
@@ -63,9 +63,9 @@ export class Engine {
 
 /** s = scene, a/b = first/last frame, t = transition in (1 = Flora iris) */
 export const CUTS = [
-  { s: 0, a: 0, b: 212, t: 0 }, { s: 1, a: 190, b: 412, t: 1 }, { s: 2, a: 390, b: 560, t: 1 }, { s: 3, a: 538, b: 690, t: 1 }, { s: 4, a: 668, b: 810, t: 1 },
+  { s: 0, a: 0, b: 212, t: 0 }, { s: 1, a: 190, b: 442, t: 1 }, { s: 2, a: 420, b: 580, t: 1 }, { s: 3, a: 558, b: 690, t: 1 }, { s: 4, a: 668, b: 824, t: 1 },
 ];
-export const TOTAL = 810;
+export const TOTAL = 824;
 const U = (m: THREE.Object3D) => ((m as THREE.Mesh).material as THREE.ShaderMaterial).uniforms;
 const BOX: Record<string, [number, number]> = { filigree: [672, 905], leaf: [648, 929], triple: [605, 880], bow: [827, 1301], wrap: [871, 1384] };
 
@@ -82,9 +82,12 @@ abstract class Sc {
   /** orbit camera: distance, elevation, look-at height */
   look(d: number, el: number, y: number, x = 0) { this.cam.position.set(x, y + Math.sin(el) * d, Math.cos(el) * d); this.cam.lookAt(0, y, 0); this.cam.updateMatrixWorld(); }
   prod(w: number, res: [number, number], o: Partial<{ cut: number; gain: number; tw: number; cell: number; gamma: number; sway: number; top: number; bot: number }> = {}) {
-    const m = new THREE.ShaderMaterial({ vertexShader: G.PROD_V, fragmentShader: G.PROD_F, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uT: this.L.uT, uA: { value: null }, uB: { value: null }, uMix: { value: 0 }, uCut: { value: o.cut ?? 1 }, uGain: { value: o.gain ?? 1.5 }, uTw: { value: o.tw ?? 1.4 }, uCell: { value: o.cell ?? 14 }, uGamma: { value: o.gamma ?? 2 }, uSway: { value: o.sway ?? 0 }, uSweep: { value: -1 }, uOp: { value: 1 }, uEnds: { value: new THREE.Vector2(o.bot ?? 0, o.top ?? 0) }, uRes: { value: new THREE.Vector2(...res) }, uShade: { value: 1 } } });
+    const m = new THREE.ShaderMaterial({ vertexShader: G.PROD_V, fragmentShader: G.PROD_F, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uT: this.L.uT, uA: { value: null }, uB: { value: null }, uMix: { value: 0 }, uCut: { value: o.cut ?? 1 }, uGain: { value: o.gain ?? 1.5 }, uTw: { value: o.tw ?? 1.4 }, uCell: { value: o.cell ?? 14 }, uGamma: { value: o.gamma ?? 2 }, uSway: { value: o.sway ?? 0 }, uSweep: { value: -1 }, uOp: { value: 1 }, uEnds: { value: new THREE.Vector2(o.bot ?? 0, o.top ?? 0) }, uRes: { value: new THREE.Vector2(...res) }, uShade: { value: 1 }, uPure: { value: 0 } } });
     return new THREE.Mesh(new THREE.PlaneGeometry(w, w * res[1] / res[0]), m);
   }
+  /** an untouched product photo: original pixels, original colours, only light added on facets that already shine */
+  photo(k: string, w: number) { const m = this.prod(w, SET[k], { tw: .8, cell: 11 }); U(m).uPure.value = 1; m.userData.h = w * SET[k][1] / SET[k][0]; this.root.add(m); return m; }
+  stand(m: THREE.Mesh, k: string, x: number, y: number, z: number, order: number, sweep: number) { m.quaternion.copy(this.cam.quaternion); m.position.set(x, y, z).addScaledVector(new THREE.Vector3(0, 1, 0).applyQuaternion(this.cam.quaternion), m.userData.h / 2 - .04); m.renderOrder = order; this.set(m, `img/set_${k}.png`); U(m).uSweep.value = sweep; }
   set(m: THREE.Mesh, a: string, b = a, mix = 0) { const u = U(m); u.uA.value = this.e.T(a); u.uB.value = this.e.T(b); u.uMix.value = mix; }
   ped(r: number, h: number) { const m = new THREE.ShaderMaterial({ vertexShader: G.LID_V, fragmentShader: G.STAGE_F, uniforms: { ...this.L, uR: { value: r }, uC0: { value: new THREE.Vector3() } } }); const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 128, 1), m); o.userData.h = h; this.root.add(o); return o; }
   place(p: THREE.Mesh, i: number, x: number, y0: number, z: number) { p.position.set(x, y0 + p.userData.h / 2, z); U(p).uC0.value.set(x, 0, z); if (i >= 0) U(this.floor!).uP.value[i].set(x, z, U(p).uR.value); }
@@ -115,33 +118,36 @@ class Names extends Sc {
     this.it.forEach((o) => { const a = o.a + th, x = Math.sin(a) * 2.0, z = Math.cos(a) * 2.0; this.place(o.p, -1, x, .16, z); o.g.position.set(x, .36, z); o.g.rotation.y = a * .9; const n = Math.atan2(Math.sin(a), Math.cos(a)); o.ms.forEach((m) => { m.uniforms.uMap.value = this.e.T(m.userData.map); m.uniforms.uSweep.value = .55 - n * 2.2; }); });
   }
 }
-/** 3 — each open box stops at the front, large and sharp */
-class Open extends Sc {
-  r = new Ring(this, 2.7, 2.0); needs() { return this.r.needs(); }
-  update(f: number) { const k: K = [[0, .5]]; for (let i = 0; i < 5; i++) k.push([20 + i * 42, -i * D72 + .05], [42 + i * 42, -i * D72 - .05]); const th = sp(f, k); this.base(f, th * .35); this.look(sp(f, [[0, 16], [34, 13.6], [222, 12.8]]), .27, 1.85); this.r.update(th, .5); }
+const SET: Record<string, [number, number]> = { daisy: [1021, 1426], lace: [1043, 1407], vee: [849, 1422], drop: [898, 1453], leafs: [942, 1379], three: [914, 1295], royal: [895, 1517], bridal: [1118, 1310] };
+/** complete jewellery sets, straight from the shop's own photos, on the turning ring */
+class Sets {
+  it: { m: THREE.Mesh; p: THREE.Mesh; a: number; k: string }[]; disc: THREE.Mesh;
+  constructor(public s: Sc, public R: number, w: number, keys: string[]) { this.disc = s.ped(R + w * .72, .16); this.it = keys.map((k, i) => ({ m: s.photo(k, w), p: s.ped(w * .58, .2), a: i * Math.PI * 2 / keys.length, k })); }
+  needs() { return this.it.map((i) => `img/set_${i.k}.png`); }
+  update(th: number, dim: number) { this.s.place(this.disc, 0, 0, 0, 0); this.it.forEach((o) => { const a = o.a + th, x = Math.sin(a) * this.R, z = Math.cos(a) * this.R, n = Math.atan2(Math.sin(a), Math.cos(a)), fr = .5 + .5 * Math.cos(a); this.s.place(o.p, -1, x, .16, z); this.s.stand(o.m, o.k, x, .36, z + U(o.p).uR.value * .55, 10 + z, .5 - n * 1.5); U(o.m).uShade.value = dim + (1 - dim) * fr * fr; }); }
 }
-/** 4 — the turning circle around the watch */
-class Watch extends Sc {
-  r = new Ring(this, 3.0, 1.6); cp = this.ped(1.15, .9); w = this.prod(3.5, [840, 1254], { gain: 1.0, tw: 1.2, cell: 18, gamma: 2.0, bot: .1, top: .07 });
-  constructor(e: Engine) { super(e); this.root.add(this.w); }
-  id(f: number) { return `seq/watchc/${pad(cl(f + 10, 0, 187))}.webp`; } needs(f: number) { return [this.id(f), ...this.r.needs()]; }
+/** 3 — each set stops at the front, large and sharp */
+class Show extends Sc {
+  r = new Sets(this, 3.3, 2.7, ['daisy', 'drop', 'lace', 'royal', 'leafs']); needs() { return this.r.needs(); }
+  update(f: number) { const k: K = [[0, .5]]; for (let i = 0; i < 5; i++) k.push([20 + i * 48, -i * D72 + .04], [48 + i * 48, -i * D72 - .04]); const th = sp(f, k); this.base(f, th * .35); this.look(sp(f, [[0, 19], [34, 17], [250, 16.2]]), .20, 2.3); this.r.update(th, .6); }
+}
+/** 4 — the turning circle: five open boxes orbit one complete set */
+class Orbit extends Sc {
+  r = new Ring(this, 3.15, 1.6); cp = this.ped(1.62, .7); w = this.photo('three', 3.3);
+  needs() { return ['img/set_three.png', ...this.r.needs()]; }
   update(f: number) {
-    const th = sp(f, [[0, -.5], [60, .35], [170, 2.1]]); this.base(f, th * .35); this.look(sp(f, [[0, 15], [50, 18.4], [170, 17.4]]), sp(f, [[0, .20], [60, .30], [170, .27]]), sp(f, [[0, 3.1], [170, 3.2]])); this.r.update(th, .6); this.place(this.cp, -1, 0, .16, 0);
-    this.w.quaternion.copy(this.cam.quaternion); this.w.position.set(0, 3.75 + Math.sin(f * .03) * .05, .2); this.w.renderOrder = 10; this.set(this.w, this.id(f)); U(this.w).uSweep.value = -.3 + ((f - 22) / 90 % 1.6) * 1.5;
+    const th = sp(f, [[0, -.5], [60, .35], [160, 1.95]]); this.base(f, th * .35); this.look(sp(f, [[0, 13.5], [50, 17.6], [160, 16.6]]), sp(f, [[0, .20], [60, .29], [160, .26]]), sp(f, [[0, 2.7], [160, 2.75]])); this.r.update(th, .6); this.place(this.cp, -1, 0, .16, 0);
+    this.stand(this.w, 'three', 0, .86, .9, 10, f / 100);
   }
 }
-/** 5 — the necklace alone, floating above a turning pearl circle */
-class Neck extends Sc {
-  d1 = this.ped(2.5, .22); d2 = this.ped(1.7, .26); n = this.prod(4.9, [1272, 1488], { cut: 0, gain: 1.12, tw: 1.6, cell: 17, gamma: 1.95, sway: .0008, top: .27 });
-  constructor(e: Engine) { super(e); this.root.add(this.n); }
-  idx(f: number) { return pp(f * .42, 44); } needs(f: number) { const i = Math.floor(this.idx(f)); return [`seq/neck/${pad(i)}.jpg`, `seq/neck/${pad(Math.min(43, i + 1))}.jpg`]; }
-  update(f: number) {
-    const t = f / 30; this.base(f, t * .22); this.L.uEm.value.x = 1.05; this.look(sp(f, [[0, 17.6], [152, 15.6]]), .15, sp(f, [[0, 3.1], [152, 3.2]]), sp(f, [[0, -.9], [152, .7]])); this.place(this.d1, 0, 0, 0, 0); this.place(this.d2, -1, 0, .22, 0);
-    const i = this.idx(f), q = this.needs(f); this.set(this.n, q[0], q[1], i % 1); this.n.position.set(0, 3.85 + Math.sin(t * .8) * .06, 0); this.n.rotation.set(-.04, Math.sin(t * .62 - .9) * .22, Math.sin(t * .5) * .012); this.n.renderOrder = 10; U(this.n).uSweep.value = -.2 + ((f - 14) / 75 % 1.5) * 1.5;
-  }
+/** 5 — the bridal case alone on the stage */
+class Bridal extends Sc {
+  d1 = this.ped(3.0, .22); d2 = this.ped(2.25, .26); b = this.photo('bridal', 3.9);
+  needs() { return ['img/set_bridal.png']; }
+  update(f: number) { this.base(f, f * .007); this.look(sp(f, [[0, 18], [132, 15.8]]), .24, sp(f, [[0, 2.95], [132, 3.0]]), sp(f, [[0, -.5], [132, .4]])); this.place(this.d1, 0, 0, 0, 0); this.place(this.d2, -1, 0, .22, 0); this.stand(this.b, 'bridal', 0, .48, 1.2, 10, f / 90); }
 }
-/** 6 — the whole collection keeps turning under the logo */
+/** 6 — the sets keep turning under the logo */
 class Finale extends Sc {
-  r = new Ring(this, 2.9, 1.75); needs() { return this.r.needs(); }
-  update(f: number) { const th = sp(f, [[0, -.9], [60, -.05], [142, .28]]); this.base(f, f * .004); this.L.uEm.value.z = 0; this.look(sp(f, [[0, 22], [142, 20.6]]), .27, 3.95); this.r.update(th, .66); }
+  r = new Sets(this, 3.5, 2.35, ['vee', 'leafs', 'royal', 'daisy', 'drop']); needs() { return this.r.needs(); }
+  update(f: number) { const th = sp(f, [[0, -.9], [60, -.05], [156, .26]]); this.base(f, f * .004); this.L.uEm.value.z = 0; this.look(sp(f, [[0, 26.5], [156, 24.8]]), .24, 4.75); this.r.update(th, .72); }
 }

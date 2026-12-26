@@ -1,7 +1,7 @@
 import numpy as np
 from scipy.signal import butter,sosfilt,sosfiltfilt,fftconvolve
 from scipy.io import wavfile
-SR=48000; D=27.0; N=int(SR*D); rng=np.random.default_rng(11)
+SR=48000; D=824/30; N=round(SR*D); rng=np.random.default_rng(11)
 dry=np.zeros((N+SR*6,2)); wet=np.zeros_like(dry)
 F=lambda f:f/30.
 def bp(x,lo,hi,o=2): return sosfilt(butter(o,[lo,hi],'band',fs=SR,output='sos'),x)
@@ -31,7 +31,7 @@ def cloth(d): # silk: grainy high band with slow hand-like swells
 def thud(f0,d=.7): n=int(d*SR); t=np.arange(n)/SR; y=np.sin(2*np.pi*(f0*t+9*(1-np.exp(-t*22))/22))*np.exp(-t*7.5); y[:1400]*=np.sin(np.linspace(0,np.pi/2,1400))**2; return y*.40
 def riser(d,lo,hi): n=int(d*SR); t=np.linspace(0,1,n); y=whoosh(d,lo,hi,.93)
 # ---- bed: air + very quiet glass pad (D · A · E · F#) that never forms a tune
-t=np.arange(N+SR*6)/SR; amb=lp(rng.standard_normal(len(t)),420)*.5+bp(rng.standard_normal(len(t)),2500,6000)*.05; e=np.interp(t,[0,.8,25,27],[0,1,1,0]); dry+=(amb*e*.020)[:,None]*np.array([1,.94])
+t=np.arange(N+SR*6)/SR; amb=lp(rng.standard_normal(len(t)),420)*.5+bp(rng.standard_normal(len(t)),2500,6000)*.05; e=np.interp(t,[0,.8,25.5,27.46],[0,1,1,0]); dry+=(amb*e*.020)[:,None]*np.array([1,.94])
 def pad(fs,a,b,g):
     k=(t>=a)&(t<b); u=t[k]-a; L=b-a; en=np.sin(np.pi*np.clip(u/L,0,1))**.8; y=np.zeros((k.sum(),2))
     for i,f in enumerate(fs):
@@ -47,19 +47,17 @@ def turn(f,g,p): put(whoosh(1.1,170,2300,.5),F(f)-.55,g,p,.45,-p)
 turn(108,.17,.4); C('E6',124,.095,.1); C('B6',130,.05,.25); put(tick(2300),F(122),.05,0,.3)
 turn(163,.16,.4); C('F#6',176,.095,-.12); C('A6',182,.05,-.25); put(tick(2300),F(174),.05,0,.3)
 def iris(f,g=.22): put(whoosh(1.3,240,7200,.66),F(f)-.55,g,-.3,.5,.3); put(thud(48,1.3),F(f+12),.26,0,.35)
-# 2 five boxes, one step of the ring each
-iris(196); 
+# 2 five sets, one step of the ring each
+iris(196)
 for k,(nm,n2) in enumerate((('D6','A6'),('E6','B6'),('F#6','D7'),('A6','E7'),('B6','F#7'))):
-    f=210+42*k; C(nm,f,.08,-.2+.1*k); C(n2,f+5,.04,.25-.1*k); jewels(F(f+2),.8,7,.026,-.3,.3)
-    if k<4: turn(f+32,.12,.4); put(tick(2300),F(f+41),.035,0,.3)
-# 3 the watch
-iris(396); C('A5',414,.09,0,3.6); C('E6',420,.065,.3,3.2); C('A6',426,.05,-.3)
-for f in (448,488,524): put(whoosh(1.5,140,1100,.5),F(f-14),.060,-.7,.5,.7)
-C('B6',462,.045,.3); C('F#6',492,.05,-.3); C('E7',518,.03,.2)
-for i in range(9): put(tick(2600+180*(i%2)),F(424)+i*.5,.010,.08,.35)
-# 4 the necklace
-iris(544,.19); C('D6',562,.085,-.1,3.6); C('A6',568,.055,.2,3.2); C('F#6',592,.075,.12,3.4); C('D7',599,.04,-.25)
-jewels(F(562),2.6,16,.026,-.4,.4); put(cloth(2.2),F(575),.030,-.3,.35,.3)
+    f=210+48*k; C(nm,f,.08,-.2+.1*k); C(n2,f+5,.04,.25-.1*k); jewels(F(f+2),.9,8,.026,-.3,.3)
+    if k<4: turn(f+37,.12,.4); put(tick(2300),F(f+47),.035,0,.3)
+# 3 the circle
+iris(426); C('A5',444,.09,0,3.6); C('E6',450,.065,.3,3.2); C('A6',456,.05,-.3); jewels(F(446),1.8,12,.026,-.4,.4)
+for f in (478,512,542): put(whoosh(1.5,140,1100,.5),F(f-14),.060,-.7,.5,.7)
+C('B6',492,.045,.3); C('F#6',520,.05,-.3)
+# 4 the bridal case
+iris(564,.19); C('D6',582,.085,-.1,3.6); C('A6',588,.055,.2,3.2); C('F#6',606,.075,.12,3.4); C('D7',613,.04,-.25); jewels(F(582),2.0,12,.024,-.4,.4); put(cloth(2.0),F(585),.030,-.3,.35,.3)
 # 5 logo
 iris(674,.24)
 for k,(nm,g) in enumerate((('D5',.09),('A5',.075),('D6',.075),('F#6',.06),('A6',.045),('D7',.03))): C(nm,688+k*3,g,-.4+k*.16,4.)

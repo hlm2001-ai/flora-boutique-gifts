@@ -12,11 +12,11 @@ export const PROD_V = `varying vec2 vU,vU0; varying vec3 vP; varying float vD; v
 /** The pixels are always the original footage. Light may only scale them: twinkle is applied where a real facet is already bright. */
 export const PROD_F = /* glsl */ `
 varying vec2 vU0; varying vec3 vP; varying float vD;
-uniform sampler2D uA,uB; uniform float uMix,uCut,uGain,uTw,uT,uSweep,uOp,uCell,uGamma,uShade; uniform vec2 uRes,uEnds; uniform float uSway;
+uniform sampler2D uA,uB; uniform float uMix,uCut,uGain,uTw,uT,uSweep,uOp,uCell,uGamma,uShade,uPure; uniform vec2 uRes,uEnds; uniform float uSway;
 float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec4 one(vec2 uv,float lod){ vec4 a=textureLod(uA,uv,lod); if(uMix>.001) a=mix(a,textureLod(uB,uv,lod),uMix); return a; }
 void main(){ vec2 vU=vU0; vU.x+=sin(uT*1.9+vU0.x*17.)*uSway*smoothstep(.75,.1,vU0.y); vU.y+=sin(uT*2.3+vU0.x*23.)*uSway*.35; vec4 t=uMix>.001? mix(texture2D(uA,vU),texture2D(uB,vU),uMix):texture2D(uA,vU);
- t.rgb=clamp(t.rgb+(t.rgb-one(vU,1.6).rgb)*.45,0.,1.); // a touch of unsharp: crisp stones, same stones
+ vec3 raw=t.rgb; t.rgb=clamp(t.rgb+(t.rgb-one(vU,1.6).rgb)*.45*(1.-uPure),0.,1.); // a touch of unsharp: crisp stones, same stones
  vec3 col=pow(max(t.rgb,0.),vec3(uGamma)); float l=max(max(t.r,t.g),t.b);
  vec2 g=vU*uRes/uCell; vec2 id=floor(g); float tw=0.; vec3 tint=vec3(1);
  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 q=id+vec2(x,y); float r=h2(q),r2=h2(q+17.3); vec2 o=q+.5+(vec2(r,r2)-.5)*.7; float d=length(g-o);
@@ -28,7 +28,8 @@ void main(){ vec2 vU=vU0; vU.x+=sin(uT*1.9+vU0.x*17.)*uSway*smoothstep(.75,.1,vU
  col+=pow(max(t.rgb,0.),vec3(1.2))*tint*tw*facet*uTw;
  float al = uCut>.5? t.a : smoothstep(.03,.30,l);
  al*=uOp*(uEnds.x>0.?smoothstep(.01,uEnds.x,vU0.y):1.)*(uEnds.y>0.?smoothstep(1.-uEnds.y*.4,1.-uEnds.y,vU0.y):1.);
- gl_FragColor=vec4(col/(1.+max(col-.55,0.)*.62)*al,al); }
+ col=col/(1.+max(col-.55,0.)*.62); if(uPure>.5) col=pow(raw,vec3(2.2))*uShade*(1.+band*.35*facet)+tint*tw*facet*uTw;
+ gl_FragColor=vec4(col*al,al); }
 `;
 /** the logo's plum, #5B134F, lit from behind the product; the emblem turns very faintly in it */
 export const BG = /* glsl */ `

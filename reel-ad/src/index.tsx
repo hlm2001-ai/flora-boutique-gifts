@@ -45,10 +45,9 @@ export const Reel: React.FC<{ audio?: boolean }> = ({ audio }) => <AbsoluteFill 
   <Stage />
   <Line a={8} b={90} y={250} size={92}>مو كل هدية تنسى…</Line>
   <Line a={98} b={196} y={262} size={74}>بعض الهدايا تحمل اسمها وقيمتها</Line>
-  <Line a={210} b={398} y={240} size={112}>تفاصيل تشبهها</Line>
-  <Line a={410} b={546} y={215} size={104}>ولمعة تليق فيها</Line>
-  <Line a={558} b={676} y={430} size={116}>لها…</Line>
-  <Line a={586} b={676} y={580} size={116}>أو لنفسكِ</Line>
+  <Line a={210} b={428} y={215} size={112}>تفاصيل تشبهها</Line>
+  <Line a={440} b={566} y={215} size={104}>ولمعة تليق فيها</Line>
+  <Line a={578} b={676} y={215} size={108}>لها… أو لنفسكِ</Line>
   <End />
   {audio ? <Audio src={staticFile('mix.wav')} /> : null}
 </AbsoluteFill>;
