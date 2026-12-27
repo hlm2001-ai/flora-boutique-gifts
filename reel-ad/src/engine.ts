@@ -71,12 +71,12 @@ const glints = (m: THREE.Mesh, k: string, w: number, h: number, size: number) =>
   const q = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: G.GLINT_V, fragmentShader: G.GLINT_F, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: { uT: U(m).uT, uShade: U(m).uShade, uSize: { value: size } } })); q.frustumCulled = false; q.onBeforeRender = () => {}; m.add(q); m.userData.g = q;
 };
 export const CUTS = [
-  { s: 5, a: 0, b: 116, t: 0 }, { s: 0, a: 82, b: 262, t: 1 }, { s: 1, a: 228, b: 510, t: 1 }, { s: 2, a: 476, b: 656, t: 1 }, { s: 3, a: 622, b: 752, t: 1 }, { s: 4, a: 718, b: 900, t: 1 },
+  { s: 5, a: 0, b: 116, t: 0 }, { s: 0, a: 82, b: 284, t: 1 }, { s: 1, a: 250, b: 602, t: 1 }, { s: 2, a: 568, b: 874, t: 1 }, { s: 3, a: 840, b: 964, t: 1 }, { s: 4, a: 930, b: 1086, t: 1 },
 ];
-export const TOTAL = 900;
-/** the turntable: one direction, one unbroken speed, only breathing a little slower as each piece faces us.
+export const TOTAL = 1086;
+/** the turntable: one direction; it glides to a rest as each piece faces us, then drifts on (k = 1: speed is a pure cosine, never a jolt).
  *  item 0 is in front at frame f0, the next one every `step` frames */
-const turn = (f: number, f0: number, step: number, n: number, k = .22) => { const l = -(f - f0) / step * Math.PI * 2 / n; return l - k / n * Math.sin(n * l); };
+const turn = (f: number, f0: number, step: number, n: number, k = 1) => { const l = -(f - f0) / step * Math.PI * 2 / n; return l - k / n * Math.sin(n * l); };
 const U = (m: THREE.Object3D) => ((m as THREE.Mesh).material as THREE.ShaderMaterial).uniforms;
 const BOX: Record<string, [number, number]> = { filigree: [672, 905], leaf: [648, 929], triple: [605, 880], bow: [827, 1301], wrap: [871, 1384] };
 
@@ -134,8 +134,8 @@ class Names extends Sc {
     const sd = mat('img/front.png', [.01, .02, .98, .94], 0), top = mat(`img/lid_${n}.png`, [.014, .014, .972, .972], 1); const b = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.3, .74), [sd, sd, sd, sd, top, sd]); b.position.y = 1.15; g.add(b); this.root.add(g); return { n, g, ms: [sd, top], p: this.ped(1.5, .2), a: i * Math.PI / 3 }; });
   needs() { return ['img/front.png', ...this.it.map((i) => `img/lid_${i.n}.png`)]; }
   update(f: number) {
-    const th = turn(f, 34, 56, 6);
-    this.base(f, th * .35); this.look(sp(f, [[0, 17.2], [180, 16.4]]), sp(f, [[0, .15], [180, .19]]), 2.05); this.place(this.disc, 0, 0, 0, 0);
+    const th = turn(f, 34, 62, 6);
+    this.base(f, -f * .006); this.look(sp(f, [[0, 17.2], [202, 16.4]]), sp(f, [[0, .15], [202, .19]]), 2.05); this.place(this.disc, 0, 0, 0, 0);
     this.it.forEach((o) => { const a = o.a + th, x = Math.sin(a) * 3.0, z = Math.cos(a) * 3.0; this.place(o.p, -1, x, .16, z); o.g.position.set(x, .36, z); o.g.rotation.y = a * .9; const n = Math.atan2(Math.sin(a), Math.cos(a)); o.ms.forEach((m) => { m.uniforms.uMap.value = this.e.T(m.userData.map); m.uniforms.uSweep.value = .55 - n * 2.2; }); });
   }
 }
@@ -150,14 +150,14 @@ class Sets {
 /** 3 — each set stops at the front, large and sharp */
 class Show extends Sc {
   r = new Sets(this, 3.3, 2.7, ['daisy', 'drop', 'lace', 'royal', 'leafs']); needs() { return this.r.needs(); }
-  update(f: number) { const th = turn(f, 28, 56, 5); this.base(f, th * .35); this.look(sp(f, [[0, 17.6], [282, 16.4]]), .20, 2.3); this.r.update(th, .6); }
+  update(f: number) { const th = turn(f, 30, 68, 5); this.base(f, -f * .006); this.look(sp(f, [[0, 17.6], [352, 16.4]]), .20, 2.3); this.r.update(th, .6); }
 }
 /** 4 — the turning circle: five open boxes orbit one complete set */
 class Orbit extends Sc {
   r = new Ring(this, 3.15, 1.6); cp = this.ped(1.62, .7); w = this.photo('three', 3.3);
   needs() { return ['img/set_three.png', ...this.r.needs()]; }
   update(f: number) {
-    const th = turn(f, 32, 52, 5, .12); this.base(f, th * .35); this.look(sp(f, [[0, 17.8], [180, 16.6]]), .27, 2.75); this.r.update(th, .6); this.place(this.cp, -1, 0, .16, 0);
+    const th = turn(f, 32, 58, 5); this.base(f, -f * .006); this.look(sp(f, [[0, 17.8], [306, 16.6]]), .27, 2.75); this.r.update(th, .6); this.place(this.cp, -1, 0, .16, 0);
     this.stand(this.w, 'three', 0, .86, .9, 10, f / 100);
   }
 }
@@ -170,7 +170,7 @@ class Bridal extends Sc {
 /** 6 — the sets keep turning under the logo */
 class Finale extends Sc {
   r = new Sets(this, 3.5, 2.35, ['vee', 'leafs', 'royal', 'daisy', 'drop']); needs() { return this.r.needs(); }
-  update(f: number) { const th = turn(f, 40, 84, 5, 0); this.base(f, f * .004); this.L.uEm.value.z = 0; this.look(sp(f, [[0, 26.0], [182, 24.8]]), .24, 4.75); this.r.update(th, .72); }
+  update(f: number) { const th = turn(f, 44, 112, 5, 0); this.base(f, f * .004); this.L.uEm.value.z = 0; this.look(sp(f, [[0, 26.0], [156, 24.8]]), .24, 4.75); this.r.update(th, .72); }
 }
 /** 0 — the opening: the crystal watch, real footage at real speed, alone in the light */
 class Opening extends Sc {
