@@ -28,11 +28,11 @@ const Line: React.FC<{ a: number; b: number; y: number; size: number; color?: st
 
 const PLUM = '#5B134F', IVORY = '#FBF5EC';
 const End: React.FC = () => {
-  const f = useCurrentFrame() - 730; if (f < 0) return null;
+  const f = useCurrentFrame() - 746; if (f < 0) return null;
   const s = (a: number, b: number) => interpolate(f, [a, b], [0, 1], { ...c, easing: out }); const L = s(4, 34), B = s(34, 60), sh = interpolate(f, [66, 100], [-40, 140], c), H = s(46, 72);
   return <AbsoluteFill>
     <Img src={staticFile('img/logo-ar-ivory.png')} style={{ position: 'absolute', top: 160, left: 540 - 195, width: 390, opacity: L, filter: `blur(${(1 - L) * 8}px)`, transform: `scale(${.94 + .06 * L})` }} />
-    <Line a={746} b={TOTAL} y={546} size={84} hold>اختاري هديتك المميزة</Line>
+    <Line a={762} b={TOTAL} y={546} size={84} hold>اختاري هديتك المميزة</Line>
     <div dir="rtl" style={{ position: 'absolute', top: 728, left: 0, right: 0, display: 'flex', justifyContent: 'center', opacity: B, transform: `translateY(${(1 - B) * 14}px)` }}>
       <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 60, background: IVORY, padding: '4px 78px 12px', fontFamily: 'Dima', fontSize: 60, lineHeight: 1.5, color: PLUM, boxShadow: '0 16px 40px rgba(30,2,26,.4)' }}>اطلبي الآن
         <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(105deg, transparent ${sh - 16}%, rgba(255,255,255,.8) ${sh}%, transparent ${sh + 16}%)` }} /></div>
@@ -43,11 +43,11 @@ const End: React.FC = () => {
 
 export const Reel: React.FC<{ audio?: boolean }> = ({ audio }) => <AbsoluteFill style={{ background: PLUM }}>
   <Stage />
-  <Line a={6} b={96} y={165} size={92}>مو كل هدية تنسى…</Line>
-  <Line a={122} b={242} y={262} size={74}>بعض الهدايا تحمل اسمها وقيمتها</Line>
-  <Line a={256} b={474} y={215} size={112}>تفاصيل تشبهها</Line>
-  <Line a={486} b={612} y={215} size={104}>ولمعة تليق فيها</Line>
-  <Line a={624} b={722} y={215} size={108}>لها… أو لنفسكِ</Line>
+  <Line a={6} b={98} y={165} size={92}>مو كل هدية تنسى…</Line>
+  <Line a={114} b={244} y={262} size={74}>بعض الهدايا تحمل اسمها وقيمتها</Line>
+  <Line a={258} b={492} y={215} size={112}>تفاصيل تشبهها</Line>
+  <Line a={506} b={636} y={215} size={104}>ولمعة تليق فيها</Line>
+  <Line a={650} b={736} y={215} size={108}>لها… أو لنفسكِ</Line>
   <End />
   {audio ? <Audio src={staticFile('mix.wav')} /> : null}
 </AbsoluteFill>;
