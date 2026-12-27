@@ -1,7 +1,7 @@
 import numpy as np
 from scipy.signal import butter,sosfilt,sosfiltfilt,fftconvolve
 from scipy.io import wavfile
-SR=48000; D=824/30; N=round(SR*D); rng=np.random.default_rng(11)
+SR=48000; D=870/30; N=round(SR*D); rng=np.random.default_rng(11)
 dry=np.zeros((N+SR*6,2)); wet=np.zeros_like(dry)
 F=lambda f:f/30.
 def bp(x,lo,hi,o=2): return sosfilt(butter(o,[lo,hi],'band',fs=SR,output='sos'),x)
@@ -34,7 +34,8 @@ def riser(d,lo,hi): n=int(d*SR); t=np.linspace(0,1,n); y=whoosh(d,lo,hi,.93)
 def air(f,d,g,p): x=lp(whoosh(d,140,1500,.5),2200); put(x/np.abs(x).max(),F(f)-d*.5,g,p,.5,-p)
 def silk(f,d,g,p): x=lp(cloth(d),4200); put(x/np.abs(x).max(),F(f),g,p,.45,-p)
 def felt(f,g): put(lp(thud(70,.4),260),F(f),g,0,.25)
-silk(4,1.9,.16,-.4); air(20,1.6,.30,-.4); felt(40,.35)
+silk(2,2.2,.15,-.4); air(16,1.8,.30,-.4); felt(30,.30); air(102,1.6,.42,.3); felt(114,.30)
+_F=F; F=lambda f:_F(f+46)
 for f,p in((108,.4),(163,-.4)): air(f,1.3,.34,p); silk(f-8,1.0,.09,-p); felt(f+13,.30)
 air(202,1.7,.46,-.3); felt(214,.30)
 for k in range(4): air(244+48*k,1.2,.28,(-1)**k*.4); silk(238+48*k,.9,.08,(-1)**k*-.3); felt(257+48*k,.26)

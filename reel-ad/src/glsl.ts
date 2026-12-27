@@ -84,7 +84,7 @@ void main(){ vec3 a=texture2D(uA,vU).rgb,b=texture2D(uB,vU).rgb; float p=uP; vec
    float th=atan(q.y,q.x), r=length(q); float k=abs(cos(2.*th)); float tt=abs(mod(th+.7854,1.5708)-.7854)/.7854; float pet=.40+.30*smoothstep(1.,.15,tt)+.30*exp(-tt*6.5); float R=p*p*2.9*pet; float w=.012+.05*p;
    float m=smoothstep(R+w*.5,R-w*.5,r); float edge=exp(-pow((r-R)/(w*.9),2.))*smoothstep(0.,.08,p)*(1.-p*.8);
    float glow=exp(-max(r-R,0.)*7.)*smoothstep(0.,.15,p)*(1.-p);
-   c=mix(a,b,m)+vec3(1.,.97,.91)*(edge*.38+glow*(1.-m)*.03); }
+   c=mix(a,b,m)+vec3(1.,.97,.91)*(edge*.38+glow*(1.-m)*.006); }
  else if(uMode<2.5){ // light-bar wipe
    float x=vU.x*.86+vU.y*.5; float R=mix(1.55,-.25,p); float m=smoothstep(R-.13,R+.13,x); float e=exp(-pow((x-R)/.10,2.)); c=mix(a,b,m)+vec3(1.,.97,.93)*e*.30*sin(p*3.1416); }
  else { float m=smoothstep(0.,1.,p); c=a*pow(1.-m,1.3)+b*pow(m,1.3); }

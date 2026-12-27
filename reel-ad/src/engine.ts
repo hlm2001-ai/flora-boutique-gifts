@@ -32,7 +32,7 @@ export class Engine {
       mix: M(G.MIX_F, { uA: null, uB: null, uEmb: null, uP: 0, uMode: 0, uAsp: HT / W }), final: M(G.FINAL_F, { uTx: null, uBl: null, uBw: null, uSt: null, uF: 0, uVig: .9, uExp: 1.15, uIv: 0, uBloom: 1 }),
     };
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.m.mix); this.quad.frustumCulled = false; this.qs.add(this.quad);
-    this.scenes = [new Names(this), new Show(this), new Orbit(this), new Bridal(this), new Finale(this)];
+    this.scenes = [new Names(this), new Show(this), new Orbit(this), new Bridal(this), new Finale(this), new Opening(this)];
   }
   async load(p: string) {
     this.use.set(p, ++this.tick); if (this.tex.has(p)) return;
@@ -63,9 +63,9 @@ export class Engine {
 
 /** s = scene, a/b = first/last frame, t = transition in (1 = Flora iris) */
 export const CUTS = [
-  { s: 0, a: 0, b: 212, t: 0 }, { s: 1, a: 190, b: 442, t: 1 }, { s: 2, a: 420, b: 580, t: 1 }, { s: 3, a: 558, b: 690, t: 1 }, { s: 4, a: 668, b: 824, t: 1 },
+  { s: 5, a: 0, b: 112, t: 0 }, { s: 0, a: 90, b: 258, t: 1 }, { s: 1, a: 236, b: 488, t: 1 }, { s: 2, a: 466, b: 626, t: 1 }, { s: 3, a: 604, b: 736, t: 1 }, { s: 4, a: 714, b: 870, t: 1 },
 ];
-export const TOTAL = 824;
+export const TOTAL = 870;
 const U = (m: THREE.Object3D) => ((m as THREE.Mesh).material as THREE.ShaderMaterial).uniforms;
 const BOX: Record<string, [number, number]> = { filigree: [672, 905], leaf: [648, 929], triple: [605, 880], bow: [827, 1301], wrap: [871, 1384] };
 
@@ -123,8 +123,8 @@ class Names extends Sc {
   disc = this.ped(3.9, .16); it = ['shahd', 'aisha', 'hawra'].map((n, i) => { const g = new THREE.Group(); const mat = (map: string, uv: number[], name: number) => { const m = new THREE.ShaderMaterial({ vertexShader: G.LID_V, fragmentShader: G.GIFT_F, uniforms: { ...this.L, uMap: { value: null }, uUV: { value: new THREE.Vector4(...(uv as [number, number, number, number])) }, uName: { value: name }, uSweep: { value: -1 }, uShade: { value: 1 } } }); m.userData.map = map; return m; };
     const sd = mat('img/front.png', [.01, .02, .98, .94], 0), top = mat(`img/lid_${n}.png`, [.014, .014, .972, .972], 1); const b = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.3, .74), [sd, sd, sd, sd, top, sd]); b.position.y = 1.15; g.add(b); this.root.add(g); return { n, g, ms: [sd, top], p: this.ped(1.62, .2), a: i * D120 }; });
   needs() { return ['img/front.png', ...this.it.map((i) => `img/lid_${i.n}.png`)]; }
-  update(f: number) {
-    const th = sp(f, [[0, .55], [44, .07], [92, -.06], [126, -D120 + .07], [150, -D120 - .05], [178, -2 * D120 + .06], [212, -2 * D120 - .06]]);
+  update(g: number) {
+    const f = g + 44, th = sp(f, [[0, .55], [44, .07], [92, -.06], [126, -D120 + .07], [150, -D120 - .05], [178, -2 * D120 + .06], [212, -2 * D120 - .06]]);
     this.base(f, th * .35); const d = sp(f, [[0, 11.8], [80, 13.2], [120, 15.2], [212, 14.4]]); this.look(d, sp(f, [[0, .10], [80, .16], [212, .19]]), sp(f, [[0, 2.0], [90, 1.95], [212, 1.95]])); this.place(this.disc, 0, 0, 0, 0);
     this.it.forEach((o) => { const a = o.a + th, x = Math.sin(a) * 2.0, z = Math.cos(a) * 2.0; this.place(o.p, -1, x, .16, z); o.g.position.set(x, .36, z); o.g.rotation.y = a * .9; const n = Math.atan2(Math.sin(a), Math.cos(a)); o.ms.forEach((m) => { m.uniforms.uMap.value = this.e.T(m.userData.map); m.uniforms.uSweep.value = .55 - n * 2.2; }); });
   }
@@ -161,4 +161,14 @@ class Bridal extends Sc {
 class Finale extends Sc {
   r = new Sets(this, 3.5, 2.35, ['vee', 'leafs', 'royal', 'daisy', 'drop']); needs() { return this.r.needs(); }
   update(f: number) { const th = sp(f, [[0, -.9], [60, -.05], [156, .26]]); this.base(f, f * .004); this.L.uEm.value.z = 0; this.look(sp(f, [[0, 26.5], [156, 24.8]]), .24, 4.75); this.r.update(th, .72); }
+}
+/** 0 — the opening: the crystal watch, real footage at real speed, alone in the light */
+class Opening extends Sc {
+  d1 = this.ped(2.7, .22); d2 = this.ped(1.75, .26); w = this.prod(4.5, [960, 1304], { tw: 1.0, cell: 15 });
+  constructor(e: Engine) { super(e); U(this.w).uPure.value = 1; this.root.add(this.w); }
+  id(f: number) { return `seq/w8/${pad(cl(f + 41, 41, 200))}.webp`; } needs(f: number) { return [this.id(f)]; }
+  update(f: number) {
+    this.base(f, f * .008); this.look(sp(f, [[0, 15.3], [112, 16.6]]), .13, sp(f, [[0, 3.78], [112, 3.8]])); this.place(this.d1, 0, 0, 0, 0); this.place(this.d2, -1, 0, .22, 0);
+    const cx = sp(f, [[0, 362], [19, 379], [59, 445], [112, 530]]); this.w.quaternion.copy(this.cam.quaternion); this.w.position.set((480 - cx) / 960 * 4.5, 3.36, 0); this.w.renderOrder = 10; this.set(this.w, this.id(f)); U(this.w).uSweep.value = -.2 + f / 80;
+  }
 }
