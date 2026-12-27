@@ -1,6 +1,6 @@
 # Flora Boutique — Instagram Reel ad (1080×1920)
 
-`flora-reel-v3.mp4` (27.5 s) is the current video: complete jewellery sets cut out of the shop's own photos (original pixels, only light added), on a turning stage in the logo's plum. `flora-reel-v2.mp4` and `flora-reel.mp4` are earlier versions; their sources are in the git history.
+`flora-reel-v4.mp4` (27.5 s) is the current video: complete jewellery sets cut out of the shop's own photos (original pixels, only light added), on a turning stage before a very dark sculpted 3D flower, with quiet sound effects only. `flora-reel-v3.mp4`, `flora-reel-v2.mp4` and `flora-reel.mp4` are earlier versions; their sources are in the git history.
 
 - `src/engine.ts` — the five scenes, cameras, cuts (Three.js); `src/glsl.ts` — plum studio, round stages, crystal twinkle, transitions.
 - `src/index.tsx` — Remotion composition and all Arabic text with its timing.

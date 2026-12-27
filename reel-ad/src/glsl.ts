@@ -34,7 +34,7 @@ void main(){ vec2 vU=vU0; vU.x+=sin(uT*1.9+vU0.x*17.)*uSway*smoothstep(.75,.1,vU
 /** the logo's plum, #5B134F, lit from behind the product; the emblem turns very faintly in it */
 export const BG = /* glsl */ `
 uniform sampler2D uEmb; uniform vec2 uScr,uC; uniform vec3 uEm;
-vec3 back(vec2 s){ vec2 q=(s-uC)*vec2(1.,uScr.y/uScr.x); float r=length(q); vec3 c=vec3(.1036,.0033,.0760)*(.74+.52*exp(-r*r*2.2)); c+=vec3(.022,.004,.017)*exp(-r*r*5.);
+vec3 back(vec2 s){ vec2 q=(s-uC)*vec2(1.,uScr.y/uScr.x); float r=length(q); vec3 c=vec3(.1036,.0033,.0760)*(.085+.20*exp(-r*r*3.2));
  float a=uEm.y; vec2 e=mat2(cos(a),-sin(a),sin(a),cos(a))*q/uEm.x+.5; if(e.x>0.&&e.x<1.&&e.y>0.&&e.y<1.) c+=vec3(.030,.005,.024)*texture2D(uEmb,e).a*uEm.z; return c; }
 `;
 export const BACK_F = `${BG} void main(){ gl_FragColor=vec4(back(gl_FragCoord.xy/uScr),1.); }`;
@@ -44,19 +44,27 @@ void main(){ vec2 s=gl_FragCoord.xy/uScr; vec3 b=back(s); float far=smoothstep(1
  float sh=1.; for(int i=0;i<7;i++){ if(uP[i].z>0.){ float d=length(vP.xz-uP[i].xy)-uP[i].z; sh*=1.-.55*exp(-max(d,0.)*1.5);} }
  gl_FragColor=vec4(mix(b,b*.86*sh+max(r-b*.6,0.)*.15,far),1.); }
 `;
+/** sculpted petals: deep plum satin, seen only by a grazing light along their folds */
+export const PETAL_F = /* glsl */ `
+varying vec3 vP,vN; varying vec2 vU; uniform float uT; ${STUDIO}
+void main(){ vec3 V=normalize(cameraPosition-vP),N=normalize(vN); if(dot(N,V)<0.) N=-N; vec3 L=normalize(vec3(-.75,.65,.35)),L2=normalize(vec3(.9,-.1,.25));
+ float d=max(dot(N,L),0.), d2=max(dot(N,L2),0.), s=pow(max(dot(N,normalize(L+V)),0.),18.), f=pow(1.-max(dot(N,V),0.),3.);
+ vec3 pl=vec3(.1036,.0040,.0760); vec3 c=pl*(.035+.44*d*d*d+.12*d2*d2)+vec3(.20,.045,.155)*(s*.20+f*.16); c*=mix(.35,1.,smoothstep(0.,.35,vU.y)); 
+ float e=min(vU.x,1.-vU.x); c+=vec3(.16,.035,.12)*smoothstep(.07,.0,e)*.14; gl_FragColor=vec4(c,1.); }
+`;
 /** round stage: satin plum with a pearl edge */
 export const STAGE_F = /* glsl */ `
 varying vec3 vP,vN; varying vec2 vU; uniform float uR; uniform vec3 uC0; ${STUDIO}
-void main(){ vec3 N=normalize(vN),V=normalize(cameraPosition-vP),R=reflect(-V,N); vec3 pl=vec3(.125,.007,.092),pe=vec3(.95,.86,.80); vec3 c; float d=length(vP.xz-uC0.xz)/uR;
+void main(){ vec3 N=normalize(vN),V=normalize(cameraPosition-vP),R=reflect(-V,N); vec3 pl=vec3(.030,.0022,.0225),pe=vec3(.46,.38,.36); vec3 c; float d=length(vP.xz-uC0.xz)/uR;
  if(N.y>.5){ c=pl*(.75+.65*smoothstep(-1.,1.,(vP.z-uC0.z)/uR)); c*=1.-.45*exp(-pow(d/.66,4.)); float w=fwidth(d)*1.5; c=mix(c,pe*.92,smoothstep(1.-.030/uR-w,1.-.030/uR,d)); }
- else { c=pl*(.45+.5*max(N.z,0.))+vec3(.95,.72,.88)*studio(R)*.30; c=mix(c,pe*(.55+.4*max(N.z,0.)),smoothstep(.86,.90,vU.y)); }
+ else { c=pl*(.45+.5*max(N.z,0.))+vec3(.95,.60,.86)*studio(R)*.075; c=mix(c,pe*(.55+.4*max(N.z,0.)),smoothstep(.86,.90,vU.y)); }
  gl_FragColor=vec4(c,1.); }
 `;
 /** closed gift box: the photographed lid and card, evenly lit so the engraved name reads at once */
 export const GIFT_F = /* glsl */ `
 varying vec3 vP,vN; varying vec2 vU; uniform sampler2D uMap; uniform vec4 uUV; uniform float uName,uSweep; ${STUDIO}
 void main(){ vec3 t0=texture2D(uMap,uUV.xy+vU*uUV.zw).rgb; vec3 t1=textureLod(uMap,uUV.xy+vU*uUV.zw,1.6).rgb; vec3 t=pow(clamp(t0+(t0-t1)*.6,0.,1.),vec3(2.)); float l=dot(t,vec3(.333)); vec3 N=normalize(vN),V=normalize(cameraPosition-vP);
- vec3 c=vec3(l)*vec3(1.03,.97,1.03)*mix(.09,.62,uName)*(.55+.55*max(N.z,0.)+.5*max(N.y,0.));
+ vec3 c=vec3(l)*vec3(1.03,.97,1.03)*mix(.12,.80,uName)*(.55+.55*max(N.z,0.)+.5*max(N.y,0.));
  float nm=smoothstep(.10,.30,l)*uName*step(.06,min(min(vU.x,1.-vU.x),min(vU.y,1.-vU.y))); float sw=exp(-pow((vU.x*.8+vU.y*.3-uSweep)/.16,2.));
  c+=nm*vec3(.95,.92,.93)*(.52+.35*sw); c+=vec3(.95,.8,.92)*(studio(reflect(-V,N))*.05+pow(1.-max(dot(N,V),0.),4.)*.10+sw*.012);
  vec2 e=min(vU,1.-vU); c+=vec3(.5,.4,.47)*smoothstep(.012,.0,min(e.x,e.y))*.25; gl_FragColor=vec4(c,1.); }
@@ -76,7 +84,7 @@ void main(){ vec3 a=texture2D(uA,vU).rgb,b=texture2D(uB,vU).rgb; float p=uP; vec
    float th=atan(q.y,q.x), r=length(q); float k=abs(cos(2.*th)); float tt=abs(mod(th+.7854,1.5708)-.7854)/.7854; float pet=.40+.30*smoothstep(1.,.15,tt)+.30*exp(-tt*6.5); float R=p*p*2.9*pet; float w=.012+.05*p;
    float m=smoothstep(R+w*.5,R-w*.5,r); float edge=exp(-pow((r-R)/(w*.9),2.))*smoothstep(0.,.08,p)*(1.-p*.8);
    float glow=exp(-max(r-R,0.)*7.)*smoothstep(0.,.15,p)*(1.-p);
-   c=mix(a,b,m)+vec3(1.,.97,.91)*(edge*.75+glow*(1.-m)*.03); }
+   c=mix(a,b,m)+vec3(1.,.97,.91)*(edge*.38+glow*(1.-m)*.03); }
  else if(uMode<2.5){ // light-bar wipe
    float x=vU.x*.86+vU.y*.5; float R=mix(1.55,-.25,p); float m=smoothstep(R-.13,R+.13,x); float e=exp(-pow((x-R)/.10,2.)); c=mix(a,b,m)+vec3(1.,.97,.93)*e*.30*sin(p*3.1416); }
  else { float m=smoothstep(0.,1.,p); c=a*pow(1.-m,1.3)+b*pow(m,1.3); }

@@ -30,38 +30,17 @@ def cloth(d): # silk: grainy high band with slow hand-like swells
     n=int(d*SR); x=bp(rng.standard_normal(n),1400,7500); m=lp(np.abs(rng.standard_normal(n)),9); m=(m-m.min())/np.ptp(m); t=np.linspace(0,1,n); y=x*(.25+m**2)*np.sin(np.pi*t)**1.2; return y/np.abs(y).max()
 def thud(f0,d=.7): n=int(d*SR); t=np.arange(n)/SR; y=np.sin(2*np.pi*(f0*t+9*(1-np.exp(-t*22))/22))*np.exp(-t*7.5); y[:1400]*=np.sin(np.linspace(0,np.pi/2,1400))**2; return y*.40
 def riser(d,lo,hi): n=int(d*SR); t=np.linspace(0,1,n); y=whoosh(d,lo,hi,.93)
-# ---- bed: air + very quiet glass pad (D · A · E · F#) that never forms a tune
-t=np.arange(N+SR*6)/SR; amb=lp(rng.standard_normal(len(t)),420)*.5+bp(rng.standard_normal(len(t)),2500,6000)*.05; e=np.interp(t,[0,.8,25.5,27.46],[0,1,1,0]); dry+=(amb*e*.020)[:,None]*np.array([1,.94])
-def pad(fs,a,b,g):
-    k=(t>=a)&(t<b); u=t[k]-a; L=b-a; en=np.sin(np.pi*np.clip(u/L,0,1))**.8; y=np.zeros((k.sum(),2))
-    for i,f in enumerate(fs):
-        for dt,ch in((-.10,0),(.13,1)): y[:,ch]+=(np.sin(2*np.pi*(f+dt)*u+i)+.25*np.sin(2*np.pi*2*(f-dt)*u))*(1+.25*np.sin(2*np.pi*(.11+.03*i)*u+i))
-    wet[k]+=y*en[:,None]*g*.6; dry[k]+=y*en[:,None]*g*.4
-pad([73.42,146.83,220.0],0,8.2,.016); pad([110,164.81,277.18,329.63],6.6,13.8,.013); pad([98,146.83,246.94,369.99],12.4,20,.013); pad([73.42,185,220,329.63],18.4,24,.015); pad([146.83,220,369.99,440],22.6,28.4,.015)
-n_={'D5':587.33,'E5':659.26,'F#5':739.99,'A5':880,'B5':987.77,'D6':1174.66,'E6':1318.5,'F#6':1479.98,'A6':1760,'B6':1975.5,'D7':2349.3,'E7':2637,'F#7':2960,'A7':3520}
-def C(nm,f,g,pan=0,d=2.8,b=1.): put(chime(n_[nm],d,b),F(f),g,pan,.75)
-# 1 first box turns to face us
-put(thud(46,1.3),.02,.30,0,.3); put(whoosh(1.7,180,2600,.62),0.,.20,-.8,.45,.35); put(cloth(2.0),.2,.040,-.5,.3,.3)
-C('D6',30,.10,-.1); C('A6',36,.075,.12); C('F#7',43,.035,.25)
-def turn(f,g,p): put(whoosh(1.1,170,2300,.5),F(f)-.55,g,p,.45,-p)
-turn(108,.17,.4); C('E6',124,.095,.1); C('B6',130,.05,.25); put(tick(2300),F(122),.05,0,.3)
-turn(163,.16,.4); C('F#6',176,.095,-.12); C('A6',182,.05,-.25); put(tick(2300),F(174),.05,0,.3)
-def iris(f,g=.22): put(whoosh(1.3,240,7200,.66),F(f)-.55,g,-.3,.5,.3); put(thud(48,1.3),F(f+12),.26,0,.35)
-# 2 five sets, one step of the ring each
-iris(196)
-for k,(nm,n2) in enumerate((('D6','A6'),('E6','B6'),('F#6','D7'),('A6','E7'),('B6','F#7'))):
-    f=210+48*k; C(nm,f,.08,-.2+.1*k); C(n2,f+5,.04,.25-.1*k); jewels(F(f+2),.9,8,.026,-.3,.3)
-    if k<4: turn(f+37,.12,.4); put(tick(2300),F(f+47),.035,0,.3)
-# 3 the circle
-iris(426); C('A5',444,.09,0,3.6); C('E6',450,.065,.3,3.2); C('A6',456,.05,-.3); jewels(F(446),1.8,12,.026,-.4,.4)
-for f in (478,512,542): put(whoosh(1.5,140,1100,.5),F(f-14),.060,-.7,.5,.7)
-C('B6',492,.045,.3); C('F#6',520,.05,-.3)
-# 4 the bridal case
-iris(564,.19); C('D6',582,.085,-.1,3.6); C('A6',588,.055,.2,3.2); C('F#6',606,.075,.12,3.4); C('D7',613,.04,-.25); jewels(F(582),2.0,12,.024,-.4,.4); put(cloth(2.0),F(585),.030,-.3,.35,.3)
-# 5 logo
-iris(674,.24)
-for k,(nm,g) in enumerate((('D5',.09),('A5',.075),('D6',.075),('F#6',.06),('A6',.045),('D7',.03))): C(nm,688+k*3,g,-.4+k*.16,4.)
-C('F#6',712,.05,0); put(tick(2400),F(722),.05,0,.4); C('A6',723,.07,0,3.2); C('D7',729,.05,.15,3.4); put(whoosh(1.0,900,7000,.5),F(750),.045,-.4,.5,.4); C('F#7',762,.028,.25,3.)
+# ---- effects only: air, silk, a soft touch of felt. No notes, no bells, no music.
+def air(f,d,g,p): x=lp(whoosh(d,140,1500,.5),2200); put(x/np.abs(x).max(),F(f)-d*.5,g,p,.5,-p)
+def silk(f,d,g,p): x=lp(cloth(d),4200); put(x/np.abs(x).max(),F(f),g,p,.45,-p)
+def felt(f,g): put(lp(thud(70,.4),260),F(f),g,0,.25)
+silk(4,1.9,.16,-.4); air(20,1.6,.30,-.4); felt(40,.35)
+for f,p in((108,.4),(163,-.4)): air(f,1.3,.34,p); silk(f-8,1.0,.09,-p); felt(f+13,.30)
+air(202,1.7,.46,-.3); felt(214,.30)
+for k in range(4): air(244+48*k,1.2,.28,(-1)**k*.4); silk(238+48*k,.9,.08,(-1)**k*-.3); felt(257+48*k,.26)
+air(432,1.7,.44,.3); air(486,2.4,.20,-.5); air(536,2.4,.18,.5)
+air(570,1.6,.38,-.3); silk(582,2.0,.15,.3); felt(588,.30)
+air(680,1.7,.42,.3); silk(696,1.6,.10,-.3); felt(722,.28)
 # ---- hall: smooth stereo tail
 n=int(3.4*SR); tt=np.arange(n)/SR; ir=np.stack([hp(lp(rng.standard_normal(n),6800),220) for _ in range(2)],1)*np.exp(-tt*2.1)[:,None]*np.minimum(1,tt/.018)[:,None]; ir/=np.sqrt((ir**2).sum(0))
 rv=np.stack([fftconvolve(wet[:,c],ir[:,c])[:len(wet)] for c in(0,1)],1)

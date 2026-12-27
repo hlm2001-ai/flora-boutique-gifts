@@ -56,7 +56,7 @@ export class Engine {
     this.m.bright.uniforms.uTx.value = this.rt.mix.texture; const ivory = 1;
     this.m.bright.uniforms.uTh.value = 1.02; this.pass(this.m.bright, this.rt.h1); this.m.star.uniforms.uTx.value = this.rt.h1.texture; this.pass(this.m.star, this.rt.st);
     bl(this.rt.h1.texture, this.rt.q1, this.rt.q2); bl(this.rt.q1.texture, this.rt.e1, this.rt.e2, 1.4);
-    const z = this.m.final.uniforms; z.uTx.value = this.rt.mix.texture; z.uBl.value = this.rt.q1.texture; z.uBw.value = this.rt.e1.texture; z.uSt.value = this.rt.st.texture; z.uF.value = f; z.uIv.value = ivory; z.uVig.value = .10; z.uBloom.value = .55;
+    const z = this.m.final.uniforms; z.uTx.value = this.rt.mix.texture; z.uBl.value = this.rt.q1.texture; z.uBw.value = this.rt.e1.texture; z.uSt.value = this.rt.st.texture; z.uF.value = f; z.uIv.value = ivory; z.uVig.value = .34; z.uBloom.value = .55;
     this.pass(this.m.final, null); this.r.getContext().finish();
   }
 }
@@ -72,15 +72,26 @@ const BOX: Record<string, [number, number]> = { filigree: [672, 905], leaf: [648
 /** One world for the whole film: a studio in the logo's own plum, a glossy floor and pearl-edged round stages. */
 abstract class Sc {
   scene = new THREE.Scene(); root = new THREE.Group(); cam = new THREE.PerspectiveCamera(32, W / HT, .1, 120); floor?: THREE.Mesh; bg: THREE.Mesh;
-  L = { uEmb: { value: null as THREE.Texture | null }, uT: { value: 0 }, uScr: { value: new THREE.Vector2(W, HT) }, uC: { value: new THREE.Vector2(.5, .5) }, uEm: { value: new THREE.Vector3(1.25, 0, .5) } };
+  L = { uEmb: { value: null as THREE.Texture | null }, uT: { value: 0 }, uScr: { value: new THREE.Vector2(W, HT) }, uC: { value: new THREE.Vector2(.5, .5) }, uEm: { value: new THREE.Vector3(1.25, 0, 0) } };
   constructor(public e: Engine) {
     this.scene.add(this.root); this.bg = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: 'void main(){gl_Position=vec4(position.xy,.99999,1.);}', fragmentShader: G.BACK_F, uniforms: this.L, depthWrite: false })); this.bg.frustumCulled = false; this.bg.renderOrder = -10; this.scene.add(this.bg);
     this.floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.ShaderMaterial({ vertexShader: G.PROD_V, fragmentShader: G.GLOSS_F, uniforms: { ...this.L, uRef: { value: null }, uP: { value: Array.from({ length: 7 }, () => new THREE.Vector3(0, 0, 0)) } } })); this.floor.rotation.x = -Math.PI / 2; this.floor.renderOrder = -5; this.scene.add(this.floor);
   }
+  flower = this.bloom();
+  /** the logo's flower as a real sculpted form: two rings of curved satin petals far behind the products */
+  bloom() {
+    const g = new THREE.Group(); const m = new THREE.ShaderMaterial({ vertexShader: G.LID_V, fragmentShader: G.PETAL_F, side: THREE.DoubleSide, uniforms: this.L });
+    const petal = (len: number, wd: number, lift: number, cup: number) => { const N = 48, M = 28, p: number[] = [], uv: number[] = [], ix: number[] = [];
+      for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) { const u = i / N, v = j / M * 2 - 1; const w = wd * Math.pow(Math.sin(Math.PI * Math.pow(u, .82)), .85) * (1 - .25 * u); p.push(v * w, .25 + u * len, lift * u * u * u - .5 * u + cup * v * v * w * (.35 + u) + .10 * Math.exp(-v * v * 60) * Math.sin(Math.PI * u)); uv.push(j / M, u); }
+      for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); }
+      const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); q.setIndex(ix); q.computeVertexNormals(); return q; };
+    const ring = (n: number, geo: THREE.BufferGeometry, off: number, z: number) => { for (let i = 0; i < n; i++) { const o = new THREE.Mesh(geo, m); o.rotation.z = off + i * Math.PI * 2 / n; o.position.z = z; o.renderOrder = -3; g.add(o); } };
+    ring(4, petal(7.4, 2.7, 2.2, .30), Math.PI / 4, -1.4); ring(4, petal(5.6, 2.2, 2.0, .34), 0, 0); ring(4, petal(2.9, 1.15, 1.5, .4), Math.PI / 4, .9); this.root.add(g); return g;
+  }
   abstract needs(f: number): string[]; abstract update(f: number): void;
-  base(f: number, spin: number) { this.L.uEmb.value = this.e.T('img/emblem-pad.png'); this.L.uT.value = f / FPS; this.L.uEm.value.y = spin; }
+  base(f: number, spin: number) { this.L.uEmb.value = this.e.T('img/emblem-pad.png'); this.L.uT.value = f / FPS; this.L.uEm.value.y = spin; this.flower.rotation.set(Math.sin(f * .012) * .10, Math.sin(f * .009 + spin * .5) * .22, spin * .5 + f * .0012); }
   /** orbit camera: distance, elevation, look-at height */
-  look(d: number, el: number, y: number, x = 0) { this.cam.position.set(x, y + Math.sin(el) * d, Math.cos(el) * d); this.cam.lookAt(0, y, 0); this.cam.updateMatrixWorld(); }
+  look(d: number, el: number, y: number, x = 0) { this.cam.position.set(x, y + Math.sin(el) * d, Math.cos(el) * d); this.cam.lookAt(0, y, 0); this.cam.updateMatrixWorld(); const k = (d + 7) / 24; this.flower.scale.setScalar(k); this.flower.position.set(0, y + 1.2 * k - 7 * Math.tan(el) * .5, -7); }
   prod(w: number, res: [number, number], o: Partial<{ cut: number; gain: number; tw: number; cell: number; gamma: number; sway: number; top: number; bot: number }> = {}) {
     const m = new THREE.ShaderMaterial({ vertexShader: G.PROD_V, fragmentShader: G.PROD_F, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uT: this.L.uT, uA: { value: null }, uB: { value: null }, uMix: { value: 0 }, uCut: { value: o.cut ?? 1 }, uGain: { value: o.gain ?? 1.5 }, uTw: { value: o.tw ?? 1.4 }, uCell: { value: o.cell ?? 14 }, uGamma: { value: o.gamma ?? 2 }, uSway: { value: o.sway ?? 0 }, uSweep: { value: -1 }, uOp: { value: 1 }, uEnds: { value: new THREE.Vector2(o.bot ?? 0, o.top ?? 0) }, uRes: { value: new THREE.Vector2(...res) }, uShade: { value: 1 }, uPure: { value: 0 } } });
     return new THREE.Mesh(new THREE.PlaneGeometry(w, w * res[1] / res[0]), m);
